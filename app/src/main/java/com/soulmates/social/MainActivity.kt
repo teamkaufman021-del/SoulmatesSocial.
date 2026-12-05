@@ -53,9 +53,11 @@ class MainActivity : ComponentActivity() {
 
 @Composable
 private fun SoulmatesApp() {
+    val context = LocalContext.current
+    val preferenceStore = remember { context.getSharedPreferences("soulmates_preferences", android.content.Context.MODE_PRIVATE) }
     var tab by remember { mutableStateOf("Discover") }
     var previewUnlocked by remember { mutableStateOf(false) }
-    var selectedInterest by remember { mutableStateOf<String?>(null) }
+    var selectedInterest by remember { mutableStateOf(preferenceStore.getString("selected_interest", null)) }
     var selectedOption by remember { mutableStateOf<String?>(null) }
     var profileIndex by remember { mutableIntStateOf(0) }
     var likedProfiles by remember { mutableStateOf(setOf<String>()) }
@@ -163,7 +165,7 @@ private fun SoulmatesApp() {
                         Text("Explore interests", color = Navy, fontSize = 20.sp, fontWeight = FontWeight.Bold)
                         listOf("🎣  Fishing & outdoors", "🍳  Food & cooking", "🎵  Music & events", "📍  Local community").forEach { interest ->
                             Card(
-                                onClick = { selectedInterest = interest },
+                                onClick = { selectedInterest = interest; preferenceStore.edit().putString("selected_interest", interest).apply() },
                                 modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
                                 colors = CardDefaults.cardColors(containerColor = if (selectedInterest == interest) Color(0xFFFFE6DF) else Color.White)
                             ) {
@@ -213,7 +215,7 @@ private fun SoulmatesApp() {
                             Text("Messaging between real members will require the app's secure backend.", Modifier.padding(top = 12.dp), color = Color.Gray, fontSize = 12.sp)
                         }
                     }
-                    "Groups" -> Placeholder("Your communities", listOf("Fishing & Outdoors", "Food & Cooking", "Local Hangouts", "Music & Events"), selectedOption, { selectedOption = it })
+                    "Groups" -> CommunityPicker()
                     "Messages" -> Placeholder("Messages", listOf("Your conversations will appear here.", "Connect with someone to start a conversation."), selectedOption, { selectedOption = it })
                     else -> ProfileEditor()
                 }
@@ -241,6 +243,51 @@ private fun Placeholder(title: String, rows: List<String>, selectedOption: Strin
         Text("Selected: $it", Modifier.padding(top = 12.dp), color = Navy, fontWeight = FontWeight.Bold)
     }
     Text("These are interactive prototype selections. Accounts, photo storage, live messaging, moderation, and payment services still need backend integration.", Modifier.padding(top = 16.dp), color = Color.Gray, fontSize = 12.sp)
+}
+
+
+
+@Composable
+private fun CommunityPicker() {
+    val context = LocalContext.current
+    val prefs = remember { context.getSharedPreferences("soulmates_preferences", android.content.Context.MODE_PRIVATE) }
+    var selectedCommunity by remember { mutableStateOf(prefs.getString("selected_community", null)) }
+    val communities = listOf("Fishing & Outdoors", "Food & Cooking", "Local Hangouts", "Music & Events")
+    Text("Your communities", color = Navy, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+    Text("Choose a community to join. Your choice will stay saved on this phone.", color = Color.Gray, fontSize = 13.sp)
+    communities.forEach { community ->
+        Card(
+            onClick = {
+                selectedCommunity = community
+                prefs.edit().putString("selected_community", community).apply()
+            },
+            modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+            colors = CardDefaults.cardColors(
+                containerColor = if (selectedCommunity == community) Color(0xFFFFE6DF) else Color.White
+            )
+        ) {
+            Row(
+                Modifier.fillMaxWidth().padding(16.dp),
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Text(community, color = Navy, modifier = Modifier.weight(1f))
+                Text(if (selectedCommunity == community) "Saved ✓" else "Join", color = Coral, fontSize = 12.sp)
+            }
+        }
+    }
+    selectedCommunity?.let {
+        Card(
+            Modifier.fillMaxWidth().padding(top = 12.dp),
+            colors = CardDefaults.cardColors(containerColor = Color.White)
+        ) {
+            Text("Your community: $it", Modifier.padding(16.dp), color = Navy, fontWeight = FontWeight.Bold)
+        }
+    }
+    Text(
+        "This saves your selection on this device. Shared community membership across users requires the app's online backend.",
+        Modifier.padding(top = 16.dp),
+        color = Color.Gray, fontSize = 12.sp
+    )
 }
 
 
