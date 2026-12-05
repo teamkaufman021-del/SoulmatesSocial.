@@ -1,8 +1,12 @@
 package com.soulmates.social
 
 import android.os.Bundle
+import android.net.Uri
+import android.widget.ImageView
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -10,6 +14,8 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.viewinterop.AndroidView
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
@@ -209,7 +215,7 @@ private fun SoulmatesApp() {
                     }
                     "Groups" -> Placeholder("Your communities", listOf("Fishing & Outdoors", "Food & Cooking", "Local Hangouts", "Music & Events"), selectedOption, { selectedOption = it })
                     "Messages" -> Placeholder("Messages", listOf("Your conversations will appear here.", "Connect with someone to start a conversation."), selectedOption, { selectedOption = it })
-                    else -> Placeholder("Your profile", listOf("Create your profile", "Add a photo", "Share your interests", "Manage account settings"), selectedOption, { selectedOption = it })
+                    else -> ProfileEditor()
                 }
             }
         }
@@ -235,4 +241,124 @@ private fun Placeholder(title: String, rows: List<String>, selectedOption: Strin
         Text("Selected: $it", Modifier.padding(top = 12.dp), color = Navy, fontWeight = FontWeight.Bold)
     }
     Text("These are interactive prototype selections. Accounts, photo storage, live messaging, moderation, and payment services still need backend integration.", Modifier.padding(top = 16.dp), color = Color.Gray, fontSize = 12.sp)
+}
+
+
+@Composable
+private fun ProfileEditor() {
+    val context = LocalContext.current
+    val prefs = remember { context.getSharedPreferences("soulmates_profile", android.content.Context.MODE_PRIVATE) }
+    var name by remember { mutableStateOf(prefs.getString("name", "") ?: "") }
+    var age by remember { mutableStateOf(prefs.getString("age", "") ?: "") }
+    var location by remember { mutableStateOf(prefs.getString("location", "") ?: "") }
+    var about by remember { mutableStateOf(prefs.getString("about", "") ?: "") }
+    var interests by remember { mutableStateOf(prefs.getString("interests", "") ?: "") }
+    var photoUri by remember { mutableStateOf(prefs.getString("photo_uri", "") ?: "") }
+    var message by remember { mutableStateOf("") }
+
+    val photoPicker = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.OpenDocument()
+    ) { uri: Uri? ->
+        if (uri != null) {
+            try {
+                context.contentResolver.takePersistableUriPermission(
+                    uri,
+                    android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION
+                )
+            } catch (_: SecurityException) {
+                // The selected image can still be previewed for this session.
+            }
+            photoUri = uri.toString()
+            prefs.edit().putString("photo_uri", photoUri).apply()
+            message = "Photo selected. Tap Save Profile to finish."
+        }
+    }
+
+    Text("Your profile", color = Navy, fontSize = 24.sp, fontWeight = FontWeight.Bold)
+    Text("Create a profile so other members can learn about you.", color = Color.Gray, fontSize = 13.sp)
+    Spacer(Modifier.height(14.dp))
+
+    if (photoUri.isNotBlank()) {
+        AndroidView(
+            factory = { viewContext -> ImageView(viewContext).apply {
+                scaleType = ImageView.ScaleType.CENTER_CROP
+                setImageURI(Uri.parse(photoUri))
+            } },
+            update = { it.setImageURI(Uri.parse(photoUri)) },
+            modifier = Modifier.fillMaxWidth().height(190.dp).clip(RoundedCornerShape(18.dp))
+        )
+    } else {
+        Box(
+            Modifier.fillMaxWidth().height(150.dp).clip(RoundedCornerShape(18.dp)),
+            contentAlignment = androidx.compose.ui.Alignment.Center
+        ) {
+            Text("Add a profile photo", color = Color.Gray)
+        }
+    }
+    OutlinedButton(
+        onClick = { photoPicker.launch(arrayOf("image/*")) },
+        modifier = Modifier.fillMaxWidth()
+    ) { Text(if (photoUri.isBlank()) "Choose a photo" else "Change photo") }
+
+    Spacer(Modifier.height(12.dp))
+    OutlinedTextField(
+        value = name, onValueChange = { name = it },
+        label = { Text("Name") }, singleLine = true,
+        modifier = Modifier.fillMaxWidth()
+    )
+    Spacer(Modifier.height(8.dp))
+    OutlinedTextField(
+        value = age, onValueChange = { age = it.filter(Char::isDigit).take(3) },
+        label = { Text("Age (18 or older)") }, singleLine = true,
+        modifier = Modifier.fillMaxWidth()
+    )
+    Spacer(Modifier.height(8.dp))
+    OutlinedTextField(
+        value = location, onValueChange = { location = it },
+        label = { Text("City or area") }, singleLine = true,
+        modifier = Modifier.fillMaxWidth()
+    )
+    Spacer(Modifier.height(8.dp))
+    OutlinedTextField(
+        value = about, onValueChange = { about = it },
+        label = { Text("About me") }, minLines = 3,
+        modifier = Modifier.fillMaxWidth()
+    )
+    Spacer(Modifier.height(8.dp))
+    OutlinedTextField(
+        value = interests, onValueChange = { interests = it },
+        label = { Text("Interests (fishing, music, cooking...)") },
+        minLines = 2, modifier = Modifier.fillMaxWidth()
+    )
+    Spacer(Modifier.height(14.dp))
+    Button(
+        onClick = {
+            val parsedAge = age.toIntOrNull()
+            if (name.isBlank() || parsedAge == null || location.isBlank()) {
+                message = "Please enter your name, age, and city or area."
+            } else if (parsedAge < 18) {
+                message = "Soulmates Social is for adults 18 and older."
+            } else {
+                prefs.edit()
+                    .putString("name", name.trim())
+                    .putString("age", age)
+                    .putString("location", location.trim())
+                    .putString("about", about.trim())
+                    .putString("interests", interests.trim())
+                    .putString("photo_uri", photoUri)
+                    .apply()
+                message = "Profile saved on this device."
+            }
+        },
+        modifier = Modifier.fillMaxWidth(),
+        colors = ButtonDefaults.buttonColors(containerColor = Coral)
+    ) { Text("Save Profile") }
+    if (message.isNotBlank()) {
+        Text(message, modifier = Modifier.padding(top = 10.dp), color = Navy, fontWeight = FontWeight.Bold)
+    }
+    Text(
+        "This prototype saves your profile on this phone. Online accounts, cloud photo storage, and showing profiles to other members still need secure backend services.",
+        modifier = Modifier.padding(top = 16.dp),
+        color = Color.Gray, fontSize = 12.sp
+    )
 }
