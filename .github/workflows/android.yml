@@ -11,6 +11,12 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+      - name: Verify project files
+        run: |
+          echo "Workspace: $GITHUB_WORKSPACE"
+          ls -la "$GITHUB_WORKSPACE"
+          echo "Gradle settings:"
+          cat "$GITHUB_WORKSPACE/settings.gradle.kts"
       - name: Set up JDK 17
         uses: actions/setup-java@v4
         with:
@@ -23,7 +29,7 @@ jobs:
       - name: Verify Gradle
         run: gradle --version
       - name: Build debug APK
-        run: gradle --no-daemon assembleDebug
+        run: gradle --no-daemon --settings-file "$GITHUB_WORKSPACE/settings.gradle.kts" assembleDebug
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
