@@ -3,11 +3,17 @@ package com.soulmates.social
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -44,10 +50,18 @@ private fun SoulmatesApp() {
                 }
             }
         ) { insets ->
-            Column(Modifier.fillMaxSize().padding(insets).padding(20.dp)) {
+            Column(Modifier.fillMaxSize().padding(insets).verticalScroll(rememberScrollState()).padding(20.dp)) {
                 Text("SOULMATES SOCIAL", color = Coral, fontWeight = FontWeight.Bold, letterSpacing = 3.sp)
                 Text("Find your people.", color = Navy, fontSize = 30.sp, fontWeight = FontWeight.Bold)
                 Text("Teamwork Makes the Dream Work!", color = Navy, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+                Spacer(Modifier.height(14.dp))
+                Image(
+                    painter = painterResource(id = R.drawable.couple_homepage),
+                    contentDescription = "A happy couple enjoying an outdoor sunset together",
+                    modifier = Modifier.fillMaxWidth().height(220.dp).clip(RoundedCornerShape(20.dp)),
+                    contentScale = ContentScale.Crop
+                )
+                Spacer(Modifier.height(12.dp))
                 Text("Connecting people. Building community.", color = Color.Gray, fontSize = 13.sp)
                 Spacer(Modifier.height(18.dp))
                 when (tab) {
