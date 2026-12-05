@@ -34,6 +34,8 @@ class MainActivity : ComponentActivity() {
 private fun SoulmatesApp() {
     var tab by remember { mutableStateOf("Discover") }
     var previewUnlocked by remember { mutableStateOf(false) }
+    var selectedInterest by remember { mutableStateOf<String?>(null) }
+    var selectedOption by remember { mutableStateOf<String?>(null) }
     MaterialTheme(colorScheme = lightColorScheme(primary = Navy, secondary = Coral, background = Cream)) {
         Scaffold(
             containerColor = Cream,
@@ -42,7 +44,7 @@ private fun SoulmatesApp() {
                     listOf("Discover", "Groups", "Messages", "Profile").forEach { item ->
                         NavigationBarItem(
                             selected = tab == item,
-                            onClick = { tab = item },
+                            onClick = { tab = item; selectedOption = null },
                             icon = { Text(when (item) { "Discover" -> "⌕"; "Groups" -> "◎"; "Messages" -> "✉"; else -> "●" }) },
                             label = { Text(item) }
                         )
@@ -78,8 +80,24 @@ private fun SoulmatesApp() {
                         Spacer(Modifier.height(22.dp))
                         Text("Explore interests", color = Navy, fontSize = 20.sp, fontWeight = FontWeight.Bold)
                         listOf("🎣  Fishing & outdoors", "🍳  Food & cooking", "🎵  Music & events", "📍  Local community").forEach { interest ->
-                            Card(Modifier.fillMaxWidth().padding(top = 8.dp), colors = CardDefaults.cardColors(containerColor = Color.White)) {
-                                Text(interest, Modifier.padding(16.dp), color = Navy)
+                            Card(
+                                onClick = { selectedInterest = interest },
+                                modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+                                colors = CardDefaults.cardColors(containerColor = if (selectedInterest == interest) Color(0xFFFFE6DF) else Color.White)
+                            ) {
+                                Row(Modifier.fillMaxWidth().padding(16.dp), horizontalArrangement = Arrangement.SpaceBetween) {
+                                    Text(interest, color = Navy)
+                                    Text(if (selectedInterest == interest) "Selected ✓" else "Tap to select", color = Coral, fontSize = 12.sp)
+                                }
+                            }
+                        }
+                        selectedInterest?.let {
+                            Card(Modifier.fillMaxWidth().padding(top = 12.dp), colors = CardDefaults.cardColors(containerColor = Color.White)) {
+                                Column(Modifier.padding(16.dp)) {
+                                    Text("Interest selected", color = Navy, fontWeight = FontWeight.Bold)
+                                    Text(it, color = Navy)
+                                    Text("Interest selection is saved for this screen preview only.", color = Color.Gray, fontSize = 12.sp)
+                                }
                             }
                         }
                         Spacer(Modifier.height(16.dp))
@@ -92,9 +110,9 @@ private fun SoulmatesApp() {
                             Text("Premium preview enabled", color = Navy, fontWeight = FontWeight.Bold)
                         }
                     }
-                    "Groups" -> Placeholder("Your communities", listOf("Fishing & Outdoors", "Food & Cooking", "Local Hangouts", "Music & Events"))
-                    "Messages" -> Placeholder("Messages", listOf("Your conversations will appear here.", "Connect with someone to start a conversation."))
-                    else -> Placeholder("Your profile", listOf("Create your profile", "Add a photo", "Share your interests", "Manage account settings"))
+                    "Groups" -> Placeholder("Your communities", listOf("Fishing & Outdoors", "Food & Cooking", "Local Hangouts", "Music & Events"), selectedOption, { selectedOption = it })
+                    "Messages" -> Placeholder("Messages", listOf("Your conversations will appear here.", "Connect with someone to start a conversation."), selectedOption, { selectedOption = it })
+                    else -> Placeholder("Your profile", listOf("Create your profile", "Add a photo", "Share your interests", "Manage account settings"), selectedOption, { selectedOption = it })
                 }
             }
         }
@@ -102,12 +120,22 @@ private fun SoulmatesApp() {
 }
 
 @Composable
-private fun Placeholder(title: String, rows: List<String>) {
+private fun Placeholder(title: String, rows: List<String>, selectedOption: String?, onRowClick: (String) -> Unit) {
     Text(title, color = Navy, fontSize = 22.sp, fontWeight = FontWeight.Bold)
     rows.forEach { row ->
-        Card(Modifier.fillMaxWidth().padding(top = 8.dp), colors = CardDefaults.cardColors(containerColor = Color.White)) {
-            Text(row, Modifier.padding(16.dp), color = Navy)
+        Card(
+            onClick = { onRowClick(row) },
+            modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+            colors = CardDefaults.cardColors(containerColor = if (selectedOption == row) Color(0xFFFFE6DF) else Color.White)
+        ) {
+            Row(Modifier.fillMaxWidth().padding(16.dp), horizontalArrangement = Arrangement.SpaceBetween) {
+                Text(row, color = Navy, modifier = Modifier.weight(1f))
+                Text(if (selectedOption == row) "Selected ✓" else "Tap", color = Coral, fontSize = 12.sp)
+            }
         }
     }
-    Text("Prototype screen. Sign-in, live messaging, photo storage, moderation, and payment services still need backend integration.", Modifier.padding(top = 16.dp), color = Color.Gray, fontSize = 12.sp)
+    selectedOption?.let {
+        Text("Selected: $it", Modifier.padding(top = 12.dp), color = Navy, fontWeight = FontWeight.Bold)
+    }
+    Text("These are interactive prototype selections. Accounts, photo storage, live messaging, moderation, and payment services still need backend integration.", Modifier.padding(top = 16.dp), color = Color.Gray, fontSize = 12.sp)
 }
