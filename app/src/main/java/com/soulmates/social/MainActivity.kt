@@ -45,8 +45,10 @@ private fun SoulmatesApp() {
             }
         ) { insets ->
             Column(Modifier.fillMaxSize().padding(insets).padding(20.dp)) {
-                Text("SOULMATES", color = Coral, fontWeight = FontWeight.Bold, letterSpacing = 3.sp)
+                Text("SOULMATES SOCIAL", color = Coral, fontWeight = FontWeight.Bold, letterSpacing = 3.sp)
                 Text("Find your people.", color = Navy, fontSize = 30.sp, fontWeight = FontWeight.Bold)
+                Text("Teamwork Makes the Dream Work!", color = Navy, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+                Text("Connecting people. Building community.", color = Color.Gray, fontSize = 13.sp)
                 Spacer(Modifier.height(18.dp))
                 when (tab) {
                     "Discover" -> {
