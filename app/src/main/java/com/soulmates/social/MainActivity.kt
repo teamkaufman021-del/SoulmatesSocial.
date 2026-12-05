@@ -57,7 +57,7 @@ private fun SoulmatesApp() {
     val preferenceStore = remember { context.getSharedPreferences("soulmates_preferences", android.content.Context.MODE_PRIVATE) }
     var tab by remember { mutableStateOf("Discover") }
     var previewUnlocked by remember { mutableStateOf(false) }
-    var selectedInterest by remember { mutableStateOf(preferenceStore.getString("selected_interest", null)) }
+    var selectedInterests by remember { mutableStateOf(preferenceStore.getStringSet("selected_interests", null)?.toSet() ?: preferenceStore.getString("selected_interest", null)?.let { setOf(it) } ?: emptySet()) }
     var selectedOption by remember { mutableStateOf<String?>(null) }
     var profileIndex by remember { mutableIntStateOf(0) }
     var likedProfiles by remember { mutableStateOf(setOf<String>()) }
@@ -165,22 +165,22 @@ private fun SoulmatesApp() {
                         Text("Explore interests", color = Navy, fontSize = 20.sp, fontWeight = FontWeight.Bold)
                         listOf("🎣  Fishing & outdoors", "🍳  Food & cooking", "🎵  Music & events", "📍  Local community").forEach { interest ->
                             Card(
-                                onClick = { selectedInterest = interest; preferenceStore.edit().putString("selected_interest", interest).apply() },
+                                onClick = { selectedInterests = if (interest in selectedInterests) selectedInterests - interest else selectedInterests + interest; preferenceStore.edit().putStringSet("selected_interests", selectedInterests.toSet()).remove("selected_interest").apply() },
                                 modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
-                                colors = CardDefaults.cardColors(containerColor = if (selectedInterest == interest) Color(0xFFFFE6DF) else Color.White)
+                                colors = CardDefaults.cardColors(containerColor = if (interest in selectedInterests) Color(0xFFFFE6DF) else Color.White)
                             ) {
                                 Row(Modifier.fillMaxWidth().padding(16.dp), horizontalArrangement = Arrangement.SpaceBetween) {
                                     Text(interest, color = Navy)
-                                    Text(if (selectedInterest == interest) "Selected ✓" else "Tap to select", color = Coral, fontSize = 12.sp)
+                                    Text(if (interest in selectedInterests) "Selected ✓" else "Tap to select", color = Coral, fontSize = 12.sp)
                                 }
                             }
                         }
-                        selectedInterest?.let {
+                        if (selectedInterests.isNotEmpty()) {
                             Card(Modifier.fillMaxWidth().padding(top = 12.dp), colors = CardDefaults.cardColors(containerColor = Color.White)) {
                                 Column(Modifier.padding(16.dp)) {
-                                    Text("Interest selected", color = Navy, fontWeight = FontWeight.Bold)
-                                    Text(it, color = Navy)
-                                    Text("Interest selection is saved for this screen preview only.", color = Color.Gray, fontSize = 12.sp)
+                                    Text("Your selected interests", color = Navy, fontWeight = FontWeight.Bold)
+                                    selectedInterests.sorted().forEach { Text(it, color = Navy) }
+                                    Text("Your selections are saved on this phone. Tap an item again to remove it.", color = Color.Gray, fontSize = 12.sp)
                                 }
                             }
                         }
