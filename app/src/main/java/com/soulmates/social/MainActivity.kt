@@ -23,6 +23,21 @@ private val Navy = Color(0xFF18243A)
 private val Coral = Color(0xFFE87968)
 private val Cream = Color(0xFFFFF9F4)
 
+private data class DemoProfile(
+    val name: String,
+    val age: Int,
+    val location: String,
+    val about: String,
+    val interests: String,
+    val likesYou: Boolean
+)
+
+private val demoProfiles = listOf(
+    DemoProfile("Taylor", 38, "Nearby", "Enjoys weekend adventures, good food, and meaningful conversations.", "Outdoors • Cooking • Music", true),
+    DemoProfile("Jordan", 41, "Nearby", "Usually happiest exploring somewhere new or spending time with friends.", "Travel • Music • Community", false),
+    DemoProfile("Casey", 36, "Nearby", "Looking for a genuine connection and someone to share life's little moments.", "Fishing • Outdoors • Family", true)
+)
+
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -36,16 +51,21 @@ private fun SoulmatesApp() {
     var previewUnlocked by remember { mutableStateOf(false) }
     var selectedInterest by remember { mutableStateOf<String?>(null) }
     var selectedOption by remember { mutableStateOf<String?>(null) }
+    var profileIndex by remember { mutableIntStateOf(0) }
+    var likedProfiles by remember { mutableStateOf(setOf<String>()) }
+    var matchedProfiles by remember { mutableStateOf(setOf<String>()) }
+    var matchNotice by remember { mutableStateOf<String?>(null) }
+
     MaterialTheme(colorScheme = lightColorScheme(primary = Navy, secondary = Coral, background = Cream)) {
         Scaffold(
             containerColor = Cream,
             bottomBar = {
                 NavigationBar(containerColor = Color.White) {
-                    listOf("Discover", "Groups", "Messages", "Profile").forEach { item ->
+                    listOf("Discover", "Matches", "Groups", "Messages", "Profile").forEach { item ->
                         NavigationBarItem(
                             selected = tab == item,
-                            onClick = { tab = item; selectedOption = null },
-                            icon = { Text(when (item) { "Discover" -> "⌕"; "Groups" -> "◎"; "Messages" -> "✉"; else -> "●" }) },
+                            onClick = { tab = item; selectedOption = null; matchNotice = null },
+                            icon = { Text(when (item) { "Discover" -> "⌕"; "Matches" -> "♥"; "Groups" -> "◎"; "Messages" -> "✉"; else -> "●" }) },
                             label = { Text(item) }
                         )
                     }
@@ -74,10 +94,66 @@ private fun SoulmatesApp() {
                                 Spacer(Modifier.height(8.dp))
                                 Text("Meet people who enjoy the things you do.", color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.Bold)
                                 Spacer(Modifier.height(8.dp))
-                                Text("Discover profiles, join interest groups, and build your community.", color = Color.White)
+                                Text("Browse profiles, like someone you're interested in, and find out when the interest is mutual.", color = Color.White)
                             }
                         }
                         Spacer(Modifier.height(22.dp))
+                        Text("Discover people", color = Navy, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+                        Text("Like or pass on each sample profile. A match appears when interest is mutual.", color = Color.Gray, fontSize = 13.sp)
+                        Spacer(Modifier.height(10.dp))
+                        if (profileIndex < demoProfiles.size) {
+                            val profile = demoProfiles[profileIndex]
+                            Card(colors = CardDefaults.cardColors(containerColor = Color.White), shape = RoundedCornerShape(20.dp)) {
+                                Column(Modifier.fillMaxWidth().padding(18.dp)) {
+                                    Box(Modifier.fillMaxWidth().height(125.dp), contentAlignment = androidx.compose.ui.Alignment.Center) {
+                                        Text("♡", color = Coral, fontSize = 64.sp)
+                                    }
+                                    Text("${profile.name}, ${profile.age}", color = Navy, fontSize = 25.sp, fontWeight = FontWeight.Bold)
+                                    Text(profile.location, color = Coral, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                                    Spacer(Modifier.height(8.dp))
+                                    Text(profile.about, color = Navy)
+                                    Spacer(Modifier.height(8.dp))
+                                    Text(profile.interests, color = Color.DarkGray, fontSize = 13.sp)
+                                    Spacer(Modifier.height(16.dp))
+                                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.fillMaxWidth()) {
+                                        OutlinedButton(
+                                            onClick = { profileIndex++ },
+                                            modifier = Modifier.weight(1f)
+                                        ) { Text("Pass") }
+                                        Button(
+                                            onClick = {
+                                                likedProfiles = likedProfiles + profile.name
+                                                if (profile.likesYou) {
+                                                    matchedProfiles = matchedProfiles + profile.name
+                                                    matchNotice = "It's a match with ${profile.name}! You both liked each other."
+                                                } else {
+                                                    matchNotice = "You liked ${profile.name}. If they like you too, you'll match."
+                                                }
+                                                profileIndex++
+                                            },
+                                            modifier = Modifier.weight(1f),
+                                            colors = ButtonDefaults.buttonColors(containerColor = Coral)
+                                        ) { Text("♥ Like") }
+                                    }
+                                }
+                            }
+                        } else {
+                            Card(colors = CardDefaults.cardColors(containerColor = Color.White)) {
+                                Column(Modifier.padding(18.dp)) {
+                                    Text("You've seen all sample profiles.", color = Navy, fontWeight = FontWeight.Bold)
+                                    Text("Check Matches or reset the demo to browse again.", color = Color.Gray, fontSize = 13.sp)
+                                    Button(onClick = { profileIndex = 0; matchNotice = null }, colors = ButtonDefaults.buttonColors(containerColor = Coral)) {
+                                        Text("Browse again")
+                                    }
+                                }
+                            }
+                        }
+                        matchNotice?.let {
+                            Card(Modifier.fillMaxWidth().padding(top = 12.dp), colors = CardDefaults.cardColors(containerColor = Color(0xFFFFE6DF))) {
+                                Text(it, Modifier.padding(14.dp), color = Navy, fontWeight = FontWeight.Bold)
+                            }
+                        }
+                        Spacer(Modifier.height(18.dp))
                         Text("Explore interests", color = Navy, fontSize = 20.sp, fontWeight = FontWeight.Bold)
                         listOf("🎣  Fishing & outdoors", "🍳  Food & cooking", "🎵  Music & events", "📍  Local community").forEach { interest ->
                             Card(
@@ -108,6 +184,27 @@ private fun SoulmatesApp() {
                             Text("Demo only — no payment is collected.", color = Color.Gray, fontSize = 12.sp)
                         } else {
                             Text("Premium preview enabled", color = Navy, fontWeight = FontWeight.Bold)
+                        }
+                        Text("Demo profiles only. Real member profiles, sign-in, and server-based matching still need backend integration.", Modifier.padding(top = 16.dp), color = Color.Gray, fontSize = 12.sp)
+                    }
+                    "Matches" -> {
+                        Text("Your matches", color = Navy, fontSize = 23.sp, fontWeight = FontWeight.Bold)
+                        Text("When two members like each other, they'll appear here.", color = Color.Gray, fontSize = 13.sp)
+                        Spacer(Modifier.height(12.dp))
+                        if (matchedProfiles.isEmpty()) {
+                            Card(colors = CardDefaults.cardColors(containerColor = Color.White)) {
+                                Text("No matches yet. Visit Discover and like a profile to try the matching demo.", Modifier.padding(18.dp), color = Navy)
+                            }
+                        } else {
+                            matchedProfiles.forEach { name ->
+                                Card(Modifier.fillMaxWidth().padding(top = 8.dp), colors = CardDefaults.cardColors(containerColor = Color.White)) {
+                                    Row(Modifier.fillMaxWidth().padding(16.dp), horizontalArrangement = Arrangement.SpaceBetween) {
+                                        Text("♥  $name", color = Navy, fontWeight = FontWeight.Bold)
+                                        Text("It's a match!", color = Coral, fontWeight = FontWeight.Bold)
+                                    }
+                                }
+                            }
+                            Text("Messaging between real members will require the app's secure backend.", Modifier.padding(top = 12.dp), color = Color.Gray, fontSize = 12.sp)
                         }
                     }
                     "Groups" -> Placeholder("Your communities", listOf("Fishing & Outdoors", "Food & Cooking", "Local Hangouts", "Music & Events"), selectedOption, { selectedOption = it })
